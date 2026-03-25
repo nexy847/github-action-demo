@@ -8,13 +8,16 @@ services:
     restart: unless-stopped
     environment:
       JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+      JENKINS_ADMIN_ID: admin
+      JENKINS_ADMIN_PASSWORD: admin123
+      KUBECONFIG: /var/jenkins_home/.kube/config
     ports:
       - "8081:8080"
       - "50000:50000"
     volumes:
       - jenkins_home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${USERPROFILE}/.kube:/var/jenkins_home/.kube:ro
+      - ${USERPROFILE}/.kube/config:/kube-host/config:ro
       - ${USERPROFILE}/.m2:/var/jenkins_home/.m2
 
 volumes:

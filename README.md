@@ -115,6 +115,9 @@ kubectl top pods -n demo
 .\scripts\update-demo-image.ps1 -Image ghcr.io/<你的 GitHub 用户名>/github-action-demo:latest
 ```
 
+如果你继续复用 `latest` 这种同标签，脚本会自动执行 `rollout restart`，强制 Pod 重新拉取镜像。
+更稳的做法是每次发布都用唯一 tag，比如构建号、时间戳或 Git commit。
+
 查看历史：
 
 ```powershell
@@ -259,3 +262,34 @@ admin / admin123
 - 现在是单体 hello world，所以 Nginx 只是统一入口，不是多服务网关
 
 但对你现在这个演示项目来说，这套结构已经够用了，而且后面能自然扩展。
+
+## 十、常见故障排查
+
+### 1. `docker push ghcr.io/...` 报 `Get "https://ghcr.io/v2/": EOF`
+
+这通常不是代码问题，而是 Docker Desktop 继承了 Windows 系统代理，导致 Docker daemon 通过代理访问 GHCR 失败。
+
+如果你在 Windows 里开了代理，比如：
+
+```text
+127.0.0.1:7890
+```
+
+优先这样处理：
+
+1. 关闭 Windows 系统代理，或者在 Docker Desktop 的 `Settings -> Resources -> Proxies` 里改成不使用系统代理
+2. 重启 Docker Desktop
+3. 重新登录 GHCR
+
+```powershell
+docker logout ghcr.io
+echo "<新的token>" | docker login ghcr.io -u <你的 GitHub 用户名> --password-stdin
+```
+
+4. 再重试：
+
+```powershell
+docker push ghcr.io/<你的 GitHub 用户名>/github-action-demo:latest
+```
+
+如果 `Invoke-WebRequest https://ghcr.io/v2/` 返回 `401 Unauthorized`，但 `docker pull/push` 仍然报 `EOF`，基本就可以判断是 Docker daemon 代理层的问题。
